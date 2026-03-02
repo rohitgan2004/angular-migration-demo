@@ -1,102 +1,105 @@
 import { Component, OnInit } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { AsyncPipe, DecimalPipe } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { CartService, CartItem } from '../../services/cart.service';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 
 @Component({
   selector: 'app-cart',
+  standalone: true,
+  imports: [RouterLink, AsyncPipe, DecimalPipe, FormsModule],
   template: `
     <div class="cart-page">
       <h1>Shopping Cart</h1>
       
-      <!-- MIGRATION NOTE: *ngIf with async pipe - @if syntax handles this cleaner -->
-      <ng-container *ngIf="cartItems$ | async as items">
+      @if (cartItems$ | async; as items) {
+        @if (items.length === 0) {
+          <div class="empty-cart">
+            <div class="empty-cart-icon">🛒</div>
+            <h2>Your cart is empty</h2>
+            <p>Looks like you haven't added anything yet.</p>
+            <a routerLink="/products" class="btn btn-primary">Start Shopping</a>
+          </div>
+        }
         
-        <!-- Empty cart state -->
-        <div *ngIf="items.length === 0" class="empty-cart">
-          <div class="empty-cart-icon">🛒</div>
-          <h2>Your cart is empty</h2>
-          <p>Looks like you haven't added anything yet.</p>
-          <a routerLink="/products" class="btn btn-primary">Start Shopping</a>
-        </div>
-        
-        <!-- Cart with items -->
-        <div *ngIf="items.length > 0" class="cart-content">
-          <div class="cart-items">
-            <!-- MIGRATION NOTE: *ngFor becomes @for with track expression -->
-            <div *ngFor="let item of items; let i = index; let isFirst = first; let isLast = last" 
-                 class="cart-item card"
-                 [class.first-item]="isFirst"
-                 [class.last-item]="isLast">
-              <img [src]="item.product.imageUrl" [alt]="item.product.name" class="item-image">
-              
-              <div class="item-details">
-                <h3>{{ item.product.name }}</h3>
-                <p class="item-price">\${{ item.product.price | number:'1.2-2' }}</p>
-                
-                <div class="quantity-controls">
-                  <button 
-                    class="qty-btn" 
-                    (click)="decreaseQuantity(item)"
-                    [disabled]="item.quantity <= 1">-</button>
-                  <span class="quantity">{{ item.quantity }}</span>
-                  <button 
-                    class="qty-btn" 
-                    (click)="increaseQuantity(item)">+</button>
+        @if (items.length > 0) {
+          <div class="cart-content">
+            <div class="cart-items">
+              @for (item of items; track item.product.id; let i = $index, isFirst = $first, isLast = $last) {
+                <div class="cart-item card"
+                     [class.first-item]="isFirst"
+                     [class.last-item]="isLast">
+                  <img [src]="item.product.imageUrl" [alt]="item.product.name" class="item-image">
+                  
+                  <div class="item-details">
+                    <h3>{{ item.product.name }}</h3>
+                    <p class="item-price">\${{ item.product.price | number:'1.2-2' }}</p>
+                    
+                    <div class="quantity-controls">
+                      <button 
+                        class="qty-btn" 
+                        (click)="decreaseQuantity(item)"
+                        [disabled]="item.quantity <= 1">-</button>
+                      <span class="quantity">{{ item.quantity }}</span>
+                      <button 
+                        class="qty-btn" 
+                        (click)="increaseQuantity(item)">+</button>
+                    </div>
+                  </div>
+                  
+                  <div class="item-actions">
+                    <p class="item-total">\${{ item.product.price * item.quantity | number:'1.2-2' }}</p>
+                    <button class="remove-btn" (click)="removeItem(item)">Remove</button>
+                  </div>
                 </div>
+              }
+            </div>
+            
+            <div class="cart-summary card">
+              <h2>Order Summary</h2>
+              
+              <div class="summary-row">
+                <span>Subtotal ({{ itemCount$ | async }} items)</span>
+                <span>\${{ subtotal$ | async | number:'1.2-2' }}</span>
               </div>
               
-              <div class="item-actions">
-                <p class="item-total">\${{ item.product.price * item.quantity | number:'1.2-2' }}</p>
-                <button class="remove-btn" (click)="removeItem(item)">Remove</button>
+              <div class="summary-row">
+                <span>Estimated Tax</span>
+                <span>\${{ tax$ | async | number:'1.2-2' }}</span>
+              </div>
+              
+              <div class="summary-row">
+                <span>Shipping</span>
+                @if ((subtotal$ | async)! >= 35) {
+                  <span>FREE</span>
+                } @else {
+                  <span>\$5.99</span>
+                }
+              </div>
+              
+              <hr>
+              
+              <div class="summary-row total">
+                <span>Total</span>
+                <span>\${{ total$ | async | number:'1.2-2' }}</span>
+              </div>
+              
+              <button class="btn btn-primary checkout-btn">Proceed to Checkout</button>
+              
+              <div class="promo-section">
+                <input 
+                  type="text" 
+                  placeholder="Enter promo code" 
+                  [(ngModel)]="promoCode"
+                  class="promo-input">
+                <button class="btn apply-btn" (click)="applyPromo()">Apply</button>
               </div>
             </div>
           </div>
-          
-          <!-- Cart summary -->
-          <div class="cart-summary card">
-            <h2>Order Summary</h2>
-            
-            <div class="summary-row">
-              <span>Subtotal ({{ itemCount$ | async }} items)</span>
-              <span>\${{ subtotal$ | async | number:'1.2-2' }}</span>
-            </div>
-            
-            <div class="summary-row">
-              <span>Estimated Tax</span>
-              <span>\${{ tax$ | async | number:'1.2-2' }}</span>
-            </div>
-            
-            <div class="summary-row">
-              <span>Shipping</span>
-              <!-- MIGRATION NOTE: *ngIf/else for conditional display -->
-              <span *ngIf="(subtotal$ | async)! >= 35; else shippingCost">FREE</span>
-              <ng-template #shippingCost>
-                <span>\$5.99</span>
-              </ng-template>
-            </div>
-            
-            <hr>
-            
-            <div class="summary-row total">
-              <span>Total</span>
-              <span>\${{ total$ | async | number:'1.2-2' }}</span>
-            </div>
-            
-            <button class="btn btn-primary checkout-btn">Proceed to Checkout</button>
-            
-            <!-- Promo code section -->
-            <div class="promo-section">
-              <input 
-                type="text" 
-                placeholder="Enter promo code" 
-                [(ngModel)]="promoCode"
-                class="promo-input">
-              <button class="btn apply-btn" (click)="applyPromo()">Apply</button>
-            </div>
-          </div>
-        </div>
-      </ng-container>
+        }
+      }
     </div>
   `,
   styles: [`
