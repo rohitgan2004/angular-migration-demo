@@ -1,10 +1,14 @@
 import { Component, OnInit } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { RouterModule } from '@angular/router';
 import { CartService } from '../../services/cart.service';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 
 @Component({
   selector: 'app-header',
+  standalone: true,
+  imports: [CommonModule, RouterModule],
   template: `
     <header class="header">
       <div class="container header-content">
@@ -16,21 +20,22 @@ import { map } from 'rxjs/operators';
           <a routerLink="/products" routerLinkActive="active">Products</a>
           <a routerLink="/cart" routerLinkActive="active">
             Cart
-            <!-- MIGRATION NOTE: *ngIf will become @if in Angular 18 -->
-            <span *ngIf="cartCount$ | async as count" class="cart-badge">
-              {{ count }}
-            </span>
+            @if (cartCount$ | async; as count) {
+              <span class="cart-badge">
+                {{ count }}
+              </span>
+            }
           </a>
         </nav>
         
-        <!-- MIGRATION NOTE: *ngIf with else will become @if/@else -->
-        <div *ngIf="isLoggedIn; else loginButton" class="user-menu">
-          <span>Welcome, {{ userName }}</span>
-          <button class="btn btn-primary" (click)="logout()">Logout</button>
-        </div>
-        <ng-template #loginButton>
+        @if (isLoggedIn) {
+          <div class="user-menu">
+            <span>Welcome, {{ userName }}</span>
+            <button class="btn btn-primary" (click)="logout()">Logout</button>
+          </div>
+        } @else {
           <button class="btn btn-primary" (click)="login()">Sign In</button>
-        </ng-template>
+        }
       </div>
     </header>
   `,

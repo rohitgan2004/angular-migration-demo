@@ -1,4 +1,5 @@
 import { Component, OnInit, OnDestroy } from '@angular/core';
+import { CommonModule } from '@angular/common';
 import { ProductService, Product } from '../../services/product.service';
 import { CartService } from '../../services/cart.service';
 import { Subject } from 'rxjs';
@@ -6,64 +7,87 @@ import { takeUntil } from 'rxjs/operators';
 
 @Component({
   selector: 'app-product-list',
+  standalone: true,
+  imports: [CommonModule],
   template: `
     <div class="product-page">
       <h1>Featured Products</h1>
       
-      <!-- Loading state - MIGRATION NOTE: *ngIf becomes @if -->
-      <div *ngIf="loading" class="loading">
-        <div class="spinner"></div>
-        <p>Loading products...</p>
-      </div>
+      <!-- Loading state -->
+      @if (loading) {
+        <div class="loading">
+          <div class="spinner"></div>
+          <p>Loading products...</p>
+        </div>
+      }
       
       <!-- Error state -->
-      <div *ngIf="error" class="error-message">
-        <p>{{ error }}</p>
-        <button class="btn btn-primary" (click)="loadProducts()">Try Again</button>
-      </div>
-      
-      <!-- Products grid - MIGRATION NOTE: *ngFor becomes @for -->
-      <div *ngIf="!loading && !error" class="products-grid">
-        <div *ngFor="let product of products; trackBy: trackByProductId" class="product-card card">
-          <img [src]="product.imageUrl" [alt]="product.name" class="product-image">
-          <div class="product-info">
-            <h3>{{ product.name }}</h3>
-            <p class="product-description">{{ product.description }}</p>
-            
-            <!-- Price with sale - MIGRATION NOTE: *ngIf/else becomes @if/@else -->
-            <div class="price-container">
-              <span *ngIf="product.salePrice; else regularPrice" class="sale-price">
-                <span class="original-price">\${{ product.price | number:'1.2-2' }}</span>
-                \${{ product.salePrice | number:'1.2-2' }}
-              </span>
-              <ng-template #regularPrice>
-                <span class="price">\${{ product.price | number:'1.2-2' }}</span>
-              </ng-template>
-            </div>
-            
-            <!-- Stock status - MIGRATION NOTE: ngSwitch becomes @switch -->
-            <div [ngSwitch]="product.stockStatus" class="stock-status">
-              <span *ngSwitchCase="'in_stock'" class="in-stock">In Stock</span>
-              <span *ngSwitchCase="'low_stock'" class="low-stock">Only {{ product.stockCount }} left!</span>
-              <span *ngSwitchCase="'out_of_stock'" class="out-of-stock">Out of Stock</span>
-              <span *ngSwitchDefault class="checking">Checking availability...</span>
-            </div>
-            
-            <!-- Add to cart button -->
-            <button 
-              class="btn btn-primary add-to-cart"
-              [disabled]="product.stockStatus === 'out_of_stock'"
-              (click)="addToCart(product)">
-              Add to Cart
-            </button>
-          </div>
+      @if (error) {
+        <div class="error-message">
+          <p>{{ error }}</p>
+          <button class="btn btn-primary" (click)="loadProducts()">Try Again</button>
         </div>
-      </div>
+      }
+      
+      <!-- Products grid -->
+      @if (!loading && !error) {
+        <div class="products-grid">
+          @for (product of products; track product.id) {
+            <div class="product-card card">
+              <img [src]="product.imageUrl" [alt]="product.name" class="product-image">
+              <div class="product-info">
+                <h3>{{ product.name }}</h3>
+                <p class="product-description">{{ product.description }}</p>
+                
+                <!-- Price with sale -->
+                <div class="price-container">
+                  @if (product.salePrice) {
+                    <span class="sale-price">
+                      <span class="original-price">\${{ product.price | number:'1.2-2' }}</span>
+                      \${{ product.salePrice | number:'1.2-2' }}
+                    </span>
+                  } @else {
+                    <span class="price">\${{ product.price | number:'1.2-2' }}</span>
+                  }
+                </div>
+                
+                <!-- Stock status -->
+                <div class="stock-status">
+                  @switch (product.stockStatus) {
+                    @case ('in_stock') {
+                      <span class="in-stock">In Stock</span>
+                    }
+                    @case ('low_stock') {
+                      <span class="low-stock">Only {{ product.stockCount }} left!</span>
+                    }
+                    @case ('out_of_stock') {
+                      <span class="out-of-stock">Out of Stock</span>
+                    }
+                    @default {
+                      <span class="checking">Checking availability...</span>
+                    }
+                  }
+                </div>
+                
+                <!-- Add to cart button -->
+                <button 
+                  class="btn btn-primary add-to-cart"
+                  [disabled]="product.stockStatus === 'out_of_stock'"
+                  (click)="addToCart(product)">
+                  Add to Cart
+                </button>
+              </div>
+            </div>
+          }
+        </div>
+      }
       
       <!-- Empty state -->
-      <div *ngIf="!loading && !error && products.length === 0" class="empty-state">
-        <p>No products available at this time.</p>
-      </div>
+      @if (!loading && !error && products.length === 0) {
+        <div class="empty-state">
+          <p>No products available at this time.</p>
+        </div>
+      }
     </div>
   `,
   styles: [`
