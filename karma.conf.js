@@ -13,6 +13,12 @@ module.exports = function (config) {
       jasmine: {},
       clearContext: false
     },
+    customLaunchers: {
+      ChromeHeadlessNoSandbox: {
+        base: 'ChromeHeadless',
+        flags: ['--no-sandbox']
+      }
+    },
     jasmineHtmlReporter: {
       suppressAll: true
     },

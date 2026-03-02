@@ -1,11 +1,11 @@
 import { TestBed } from '@angular/core/testing';
-import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ProductService, Product } from './product.service';
 
 /**
- * MIGRATION NOTE: In Angular 18:
- * - HttpClientTestingModule becomes provideHttpClient() + provideHttpClientTesting()
- * - Test patterns remain similar but setup changes
+ * Angular 18 standalone service tests:
+ * - Uses provideHttpClient() + provideHttpClientTesting() instead of HttpClientTestingModule
  */
 describe('ProductService', () => {
   let service: ProductService;
@@ -13,8 +13,11 @@ describe('ProductService', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
-      providers: [ProductService]
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        ProductService
+      ]
     });
     service = TestBed.inject(ProductService);
     httpMock = TestBed.inject(HttpTestingController);
