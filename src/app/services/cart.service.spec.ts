@@ -16,9 +16,10 @@ describe('CartService', () => {
   };
 
   beforeEach(() => {
+    localStorage.clear();
+    TestBed.resetTestingModule();
     TestBed.configureTestingModule({});
     service = TestBed.inject(CartService);
-    localStorage.clear();
   });
 
   it('should be created', () => {
